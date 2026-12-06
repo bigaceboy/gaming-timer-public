@@ -1,0 +1,9 @@
+fastapi
+python-multipart
+uvicorn[standard]
+psutil
+pystray
+Pillow
+screeninfo
+winotify
+pyinstaller

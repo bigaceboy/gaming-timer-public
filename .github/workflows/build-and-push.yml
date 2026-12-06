@@ -1,0 +1,58 @@
+# Manual only. This workflow does not deploy on push.
+# Privacy: the hostnames, device names and names in this public copy are placeholders
+# on purpose, to protect a child's privacy; set your own values in config/secrets.
+# Actions secret CHILD_UPDATE_URL example: https://your-child-pc.your-tailnet.ts.net
+name: Build and push to the child PC
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Push the built zip to the child PC over Tailscale Funnel
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Build desktop-agent bundle
+        shell: pwsh
+        env:
+          GAMING_TIMER_API_BASE_URL: http://127.0.0.1:8000
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build_desktop_agent_bundle.ps1
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-agent-bundle
+          path: dist/desktop-agent-bundle
+          if-no-files-found: error
+
+      - name: Push zip to the child PC
+        if: ${{ inputs.deploy }}
+        continue-on-error: true
+        shell: pwsh
+        env:
+          CHILD_UPDATE_URL: ${{ secrets.CHILD_UPDATE_URL }}
+        run: |
+          if (-not $env:CHILD_UPDATE_URL) {
+            Write-Host "CHILD_UPDATE_URL secret is not set. Skipping remote deploy."
+            exit 0
+          }
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Push-GamingTimerUpdate.ps1 -TargetUrl $env:CHILD_UPDATE_URL -BundleDir (Join-Path (Get-Location) 'dist\desktop-agent-bundle')

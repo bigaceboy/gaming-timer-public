@@ -1,0 +1,6 @@
+{
+  "privacy": "The hostnames, device names and names in this public copy are placeholders on purpose, to protect a child's privacy; set your own values in config/secrets. Copy this file to gaming-timer.local.json (gitignored) and replace the placeholders.",
+  "childUpdateUrl": "https://your-child-pc.your-tailnet.ts.net",
+  "childNodePattern": "your-child-pc",
+  "apiBaseUrl": "https://your-parent-pc.your-tailnet.ts.net"
+}
